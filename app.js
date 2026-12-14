@@ -1,0 +1,450 @@
+'use strict';
+
+const get = id => document.getElementById(id);
+const element = (tag, className, content) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (content) node.textContent = content;
+  return node;
+};
+
+const storageKey = 'opic-practice-progress-v1';
+function loadProgress() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey));
+    return new Set(Array.isArray(saved) ? saved : []);
+  } catch {
+    return new Set();
+  }
+}
+
+const completed = loadProgress();
+const recordings = new Map();
+const byId = new Map(questions.map(question => [question.id, question]));
+const byTopic = new Map();
+for (const question of questions) {
+  if (!byTopic.has(question.topicId)) byTopic.set(question.topicId, []);
+  byTopic.get(question.topicId).push(question);
+}
+
+const categoryTabs = get('categories');
+const topicList = get('topics');
+const search = get('search');
+const questionList = get('question-list');
+const promptAudio = get('prompt-audio');
+const player = get('player-template').content.firstElementChild.cloneNode(true);
+get('library-player').append(player);
+const promptText = get('active-prompt');
+const revealButton = get('reveal');
+const playButton = get('play');
+const responseAudio = get('response-audio');
+const recordButton = get('record');
+const completeButton = get('complete');
+
+let category = questionBank[0];
+let topicId = category.topics[0][0];
+let activeQuestion = null;
+let practice = null;
+let playing = false;
+let playRequest = 0;
+let recording = null;
+
+function showStatus(message) {
+  const status = get('player-status');
+  status.textContent = message;
+  status.hidden = !message;
+}
+
+function syncRows() {
+  for (const row of questionList.querySelectorAll('button')) {
+    const selected = row.dataset.question === activeQuestion?.id;
+    row.setAttribute('aria-current', String(selected));
+    const icon = row.querySelector('.row-icon');
+    icon.textContent = selected && playing ? '■' : completed.has(row.dataset.question) ? '✓' : '▶';
+  }
+}
+
+function updatePlayButton() {
+  playButton.classList.toggle('is-playing', playing);
+  playButton.ariaPressed = String(playing);
+  get('play-label').textContent = playing ? '재생 정지' : '질문 듣기';
+  syncRows();
+}
+
+function stopAudio() {
+  playRequest++;
+  promptAudio.pause();
+  playing = false;
+  updatePlayButton();
+}
+
+async function toggleAudio() {
+  if (!activeQuestion || playButton.disabled) return;
+  if (playing) {
+    stopAudio();
+    return;
+  }
+  responseAudio.pause();
+  showStatus('');
+  const request = ++playRequest;
+  const source = `audio/${activeQuestion.id}.m4a`;
+  if (promptAudio.getAttribute('src') !== source) promptAudio.src = source;
+  try {
+    promptAudio.currentTime = 0;
+    promptAudio.playbackRate = Number(get('speed').value);
+    playing = true;
+    updatePlayButton();
+    await promptAudio.play();
+  } catch {
+    if (request !== playRequest) return;
+    stopAudio();
+    showStatus('질문 음성을 재생할 수 없어요. 파일이 있는지 확인한 뒤 다시 눌러 주세요.');
+  }
+}
+
+function showRecording() {
+  const url = recordings.get(activeQuestion?.id);
+  get('review').hidden = !url;
+  if (url && responseAudio.getAttribute('src') !== url) {
+    responseAudio.src = url;
+  } else if (!url && responseAudio.hasAttribute('src')) {
+    responseAudio.removeAttribute('src');
+    responseAudio.load();
+  }
+}
+
+function updateRecordButton() {
+  const live = recording?.state === 'recording';
+  const elapsed = live ? Math.floor((Date.now() - recording.started) / 1000) : 0;
+  const time = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
+  recordButton.classList.toggle('is-recording', live);
+  recordButton.disabled = Boolean(recording && !live);
+  playButton.disabled = Boolean(recording && recording.questionId === activeQuestion?.id);
+  get('record-label').textContent = live ? `녹음 종료 ${time}` : '답변 녹음';
+}
+
+function releaseRecording(session) {
+  clearInterval(session.clock);
+  session.stream?.getTracks().forEach(track => track.stop());
+  if (recording === session) {
+    recording = null;
+    updateRecordButton();
+  }
+}
+
+function stopRecording() {
+  if (!recording) return;
+  if (recording.state === 'recording' && recording.recorder.state !== 'inactive') {
+    recording.state = 'stopping';
+    recording.recorder.stop();
+    updateRecordButton();
+  } else if (recording.state === 'pending') {
+    releaseRecording(recording);
+  }
+}
+
+async function toggleRecording() {
+  if (recording) {
+    stopRecording();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    showStatus('이 브라우저에서는 녹음을 사용할 수 없어요. localhost 또는 HTTPS에서 지원 브라우저로 열어 주세요.');
+    return;
+  }
+  stopAudio();
+  responseAudio.pause();
+  showStatus('마이크를 연결하는 중이에요.');
+  const session = { questionId: activeQuestion.id, state: 'pending', chunks: [] };
+  recording = session;
+  updateRecordButton();
+
+  try {
+    session.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (recording !== session) {
+      releaseRecording(session);
+      return;
+    }
+    session.recorder = new MediaRecorder(session.stream);
+    session.recorder.addEventListener('dataavailable', event => {
+      if (event.data.size) session.chunks.push(event.data);
+    });
+    session.recorder.addEventListener('stop', () => {
+      if (session.chunks.length) {
+        const previous = recordings.get(session.questionId);
+        const blob = new Blob(session.chunks, { type: session.recorder.mimeType || session.chunks[0].type });
+        recordings.set(session.questionId, URL.createObjectURL(blob));
+        if (previous) URL.revokeObjectURL(previous);
+        showRecording();
+      }
+      releaseRecording(session);
+    });
+    session.recorder.addEventListener('error', () => {
+      releaseRecording(session);
+      if (session.questionId === activeQuestion?.id) showStatus('녹음 중 문제가 생겼어요. 마이크를 확인해 주세요.');
+    });
+    session.recorder.start();
+    session.started = Date.now();
+    session.state = 'recording';
+    session.clock = setInterval(updateRecordButton, 1000);
+    updateRecordButton();
+    showStatus('');
+  } catch (error) {
+    if (recording === session) {
+      releaseRecording(session);
+      showStatus(error.name === 'NotAllowedError'
+        ? '마이크 사용이 허용되지 않았어요. 브라우저의 마이크 권한을 확인해 주세요.'
+        : '마이크를 사용할 수 없어요. 연결을 확인해 주세요.');
+    }
+  }
+}
+
+function syncCompletion() {
+  const relevantProgress = practice?.completed ?? completed;
+  const isComplete = activeQuestion && relevantProgress.has(activeQuestion.id);
+  completeButton.ariaPressed = String(Boolean(isComplete));
+  get('complete-label').textContent = isComplete ? '완료됨' : '연습 완료';
+  const count = questions.filter(question => completed.has(question.id)).length;
+  get('progress-text').textContent = `완료 ${count} / ${questions.length}문항`;
+  syncRows();
+}
+
+function toggleCompletion() {
+  if (!activeQuestion) return;
+  const id = activeQuestion.id;
+  if (practice) {
+    if (practice.completed.has(id)) {
+      practice.completed.delete(id);
+    } else {
+      practice.completed.add(id);
+      completed.add(id);
+    }
+  } else if (completed.has(id)) {
+    completed.delete(id);
+  } else {
+    completed.add(id);
+  }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify([...completed]));
+  } catch {
+    showStatus('이 브라우저에서는 완료 기록을 이 탭에서만 볼 수 있어요.');
+  }
+  syncCompletion();
+}
+
+function showQuestion(question) {
+  if (activeQuestion?.id !== question?.id) {
+    stopRecording();
+    stopAudio();
+    responseAudio.pause();
+    showStatus('');
+  }
+  activeQuestion = question;
+  player.hidden = !question;
+  if (!question) return;
+  promptText.textContent = question.prompt;
+  promptText.hidden = Boolean(practice);
+  revealButton.hidden = !practice;
+  revealButton.ariaExpanded = 'false';
+  revealButton.textContent = '질문 원문 보기';
+  get('active-title').textContent = question.title;
+  get('active-title').hidden = Boolean(practice);
+  get('active-topic').textContent = practice ? `문항 ${practice.index + 1}` : question.topic;
+  get('active-type').textContent = practice ? '모의 연습' : question.type;
+  const report = practice ? null : reportSources.get(question.id);
+  const reportLink = get('report-link');
+  reportLink.hidden = !report;
+  if (report) {
+    reportLink.href = report.url;
+    reportLink.textContent = `${report.level} 응시 후기`;
+  }
+  updateRecordButton();
+  showRecording();
+  syncCompletion();
+}
+
+function categoryCount(id) {
+  return questions.filter(question => question.category === id).length;
+}
+
+function selectSidebarEntry(list, selected) {
+  for (const button of list.querySelectorAll('button')) {
+    button.ariaPressed = String(button.dataset.id === selected);
+  }
+}
+
+function renderTopics() {
+  get('topic-count').textContent = `${category.topics.length}개`;
+  topicList.replaceChildren(...category.topics.map(([id, label]) => {
+    const button = element('button', 'topic-button');
+    button.type = 'button';
+    button.dataset.id = id;
+    button.append(element('span', '', label), element('span', '', String(byTopic.get(id).length)));
+    button.addEventListener('click', () => {
+      topicId = id;
+      search.value = '';
+      renderLibrary();
+    });
+    return button;
+  }));
+}
+
+function renderLibrary() {
+  const query = search.value.normalize('NFKC').trim().toLowerCase();
+  const tokens = query.split(/\s+/);
+  const visible = query ? questions.filter(question => {
+    const text = `${question.title} ${question.topic} ${question.type} ${question.prompt}`.toLowerCase();
+    return tokens.every(token => text.includes(token));
+  }) : byTopic.get(topicId);
+
+  selectSidebarEntry(categoryTabs, query ? null : category.id);
+  selectSidebarEntry(topicList, query ? null : topicId);
+  get('list-title').textContent = query ? '검색 결과' : visible[0].topic;
+  get('list-count').textContent = `${visible.length}문항`;
+  get('empty').hidden = visible.length > 0;
+  questionList.replaceChildren(...visible.map((question, index) => {
+    const item = element('li');
+    const row = element('button', 'question-row');
+    row.type = 'button';
+    row.dataset.question = question.id;
+    const number = element('span', 'question-number', String(index + 1).padStart(2, '0'));
+    number.ariaHidden = 'true';
+    const title = element('span', 'question-title', question.title);
+    const type = element('span', 'question-type', query ? question.topic : question.type);
+    const icon = element('span', 'row-icon');
+    icon.ariaHidden = 'true';
+    row.append(number, title, type, icon);
+    row.addEventListener('click', () => {
+      showQuestion(question);
+      toggleAudio();
+    });
+    item.append(row);
+    return item;
+  }));
+  const current = visible.find(question => question.id === activeQuestion?.id);
+  showQuestion(current || visible[0]);
+}
+
+for (const group of questionBank) {
+  const button = element('button', 'category', group.name);
+  button.type = 'button';
+  button.dataset.id = group.id;
+  const count = categoryCount(group.id);
+  button.ariaLabel = `${group.name} ${count}문항`;
+  button.append(element('span', 'category-count', String(count)));
+  button.addEventListener('click', () => {
+    category = group;
+    topicId = category.topics[0][0];
+    search.value = '';
+    renderTopics();
+    renderLibrary();
+  });
+  categoryTabs.append(button);
+}
+
+function pick(items) {
+  return items[Math.floor(Math.random() * items.length)];
+}
+
+function buildPractice() {
+  const surveyTopics = questionBank.find(group => group.id === 'survey').topics.map(([id]) => id);
+  const unexpectedTopics = questionBank.find(group => group.id === 'unexpected').topics.map(([id]) => id);
+  const firstSurvey = pick(surveyTopics);
+  const secondSurvey = pick(surveyTopics.filter(id => id !== firstSurvey));
+  const unexpected = pick(unexpectedTopics);
+  const discussion = pick(unexpectedTopics.filter(id => id !== unexpected));
+  const combo = id => [0, 1, 3].map(index => byTopic.get(id)[index]);
+  const roleplay = pick([
+    ['booking-4', 'alternatives-8', 'beach-4'],
+    ['phone-inquiry-4', 'alternatives-5', 'concerts-5'],
+    ['phone-inquiry-2', 'requests-8', 'pets-10'],
+    ['booking-7', 'requests-10', 'soccer-5'],
+  ]).map(id => byId.get(id));
+  return [
+    introduction, ...combo(firstSurvey), ...combo(unexpected), ...combo(secondSurvey),
+    ...roleplay, byTopic.get(discussion)[6], byTopic.get(discussion)[7],
+  ];
+}
+
+function renderPractice(autoplay) {
+  const { queue, index } = practice;
+  const finished = index === queue.length;
+  get('practice-count').textContent = finished ? '완료' : `${index + 1} / ${queue.length}문항`;
+  get('practice-progress').max = queue.length;
+  get('practice-progress').value = Math.min(queue.length, index + 1);
+  get('practice-end').hidden = !finished;
+  get('practice-controls').hidden = finished;
+  get('previous').disabled = index === 0;
+  get('next').firstChild.textContent = index === queue.length - 1 ? '연습 마치기 ' : '다음 문항 ';
+  showQuestion(queue[index]);
+
+  if (finished) {
+    get('practice-result').textContent = `이번 15문항에서 ${practice.completed.size}문항을 완료로 표시했어요.`;
+    get('practice-end-title').focus();
+  } else if (autoplay) {
+    toggleAudio();
+  }
+}
+
+function startPractice() {
+  practice = { queue: buildPractice(), index: 0, completed: new Set() };
+  get('library').hidden = true;
+  get('hero').hidden = true;
+  get('start').hidden = true;
+  get('practice').hidden = false;
+  get('practice-player').append(player);
+  renderPractice(true);
+  get('practice-title').focus();
+  window.scrollTo(0, 0);
+}
+
+function exitPractice() {
+  if (!practice) return;
+  practice = null;
+  get('library').hidden = false;
+  get('hero').hidden = false;
+  get('start').hidden = false;
+  get('practice').hidden = true;
+  get('library-player').append(player);
+  renderLibrary();
+  get('start').focus();
+}
+
+promptAudio.addEventListener('ended', stopAudio);
+playButton.addEventListener('click', toggleAudio);
+get('speed').addEventListener('change', event => {
+  promptAudio.playbackRate = Number(event.target.value);
+});
+recordButton.addEventListener('click', toggleRecording);
+completeButton.addEventListener('click', toggleCompletion);
+revealButton.addEventListener('click', () => {
+  const reveal = promptText.hidden;
+  promptText.hidden = !reveal;
+  get('active-title').hidden = !reveal;
+  revealButton.ariaExpanded = String(reveal);
+  revealButton.textContent = reveal ? '질문 원문 가리기' : '질문 원문 보기';
+});
+search.addEventListener('input', renderLibrary);
+get('start').addEventListener('click', startPractice);
+get('restart').addEventListener('click', startPractice);
+get('home').addEventListener('click', exitPractice);
+get('exit-practice').addEventListener('click', exitPractice);
+get('previous').addEventListener('click', () => {
+  practice.index--;
+  renderPractice(false);
+});
+get('next').addEventListener('click', () => {
+  practice.index++;
+  renderPractice(true);
+});
+window.addEventListener('pagehide', event => {
+  stopAudio();
+  stopRecording();
+  if (!event.persisted) {
+    for (const url of recordings.values()) URL.revokeObjectURL(url);
+  }
+});
+
+get('total-count').textContent = questions.length;
+renderTopics();
+renderLibrary();

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f2">
+  <title>OPIc 연습실</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="questions.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <button id="home" class="brand" type="button">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>OPIc <span class="brand-secondary">연습실</span></span>
+      </button>
+      <button id="start" class="button button-primary" type="button">15문항 모의 연습 <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="hero" class="hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <p class="goal">목표 AL <span aria-hidden="true">·</span> 6-6 대비</p>
+        <h1 id="page-title">오픽 말하기 연습</h1>
+        <p>주제를 고르고, 영어 질문을 듣고, 직접 답해 보세요.</p>
+      </div>
+      <div class="hero-score">
+        <span id="total-count"></span><span>영어 연습 문항</span>
+      </div>
+    </section>
+
+    <div id="library">
+      <div class="library-toolbar">
+        <nav id="categories" class="categories" aria-label="문항 종류"></nav>
+        <label class="search">
+          <span class="search-mark" aria-hidden="true"></span>
+          <input id="search" type="search" placeholder="문항 검색" aria-label="문항 검색">
+        </label>
+      </div>
+
+      <div class="library-grid">
+        <aside id="sidebar" class="sidebar" aria-label="연습 주제">
+          <div class="aside-heading"><h2>주제</h2><span id="topic-count"></span></div>
+          <div id="topics" class="topic-list"></div>
+          <div class="sidebar-summary"><span class="summary-dot" aria-hidden="true"></span><span id="progress-text"></span></div>
+        </aside>
+
+        <section id="question-list-panel" class="library-main" aria-labelledby="list-title">
+          <div class="list-heading">
+            <div><h2 id="list-title">공원</h2><p id="list-count" role="status"></p></div>
+          </div>
+          <div id="library-player"></div>
+          <ol id="question-list" class="question-list"></ol>
+          <p id="empty" class="empty" hidden>일치하는 문항이 없어요. 다른 단어로 검색해 보세요.</p>
+        </section>
+      </div>
+    </div>
+
+    <section id="practice" class="practice" aria-labelledby="practice-title" hidden>
+      <div class="practice-heading">
+        <div><h1 id="practice-title" tabindex="-1">15문항 모의 연습</h1><p id="practice-count"></p></div>
+        <button id="exit-practice" class="button button-quiet" type="button">문항 목록</button>
+      </div>
+      <progress id="practice-progress" class="practice-progress" max="15" value="1" aria-label="모의 연습 진행"></progress>
+      <div id="practice-player"></div>
+      <div id="practice-controls" class="practice-controls">
+        <button id="previous" class="button button-quiet" type="button"><span aria-hidden="true">←</span> 이전 문항</button>
+        <button id="next" class="button button-primary" type="button">다음 문항 <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="practice-end" class="empty" hidden>
+        <h2 tabindex="-1" id="practice-end-title">연습을 마쳤어요</h2>
+        <p id="practice-result"></p>
+        <button id="restart" class="button button-primary" type="button">새 세트 시작</button>
+      </div>
+    </section>
+
+    <footer class="footer">응시 후기와 공개된 유형을 참고해 작성한 연습 문항</footer>
+  </main>
+
+  <template id="player-template">
+    <article class="player">
+      <div class="player-top">
+        <div class="question-caption">
+          <span id="active-type" class="type-label"></span><span id="active-topic"></span>
+          <a id="report-link" target="_blank" rel="noopener noreferrer" hidden></a>
+        </div>
+        <div class="voice-label"><span class="mini-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>미국 영어 · 연습 음성</span></div>
+      </div>
+
+      <div class="prompt-area">
+        <h3 id="active-title"></h3>
+        <p id="active-prompt" class="english" lang="en-US"></p>
+        <button id="reveal" class="button button-quiet" type="button" aria-controls="active-prompt" hidden>질문 원문 보기</button>
+      </div>
+
+      <div class="player-actions">
+        <button id="play" class="button button-primary" type="button"><span class="play-icon" aria-hidden="true"></span><span id="play-label">질문 듣기</span></button>
+        <label class="speed-control"><span class="sr-only">질문 재생 속도</span>
+          <select id="speed"><option value="0.85">0.85×</option><option value="1" selected>1.0×</option><option value="1.15">1.15×</option></select>
+        </label>
+        <button id="record" class="button button-quiet" type="button"><span class="record-icon" aria-hidden="true"></span><span id="record-label">답변 녹음</span></button>
+        <button id="complete" class="button button-quiet complete" type="button" aria-pressed="false"><span aria-hidden="true">✓</span><span id="complete-label">연습 완료</span></button>
+      </div>
+      <p id="player-status" class="player-status" role="status" hidden></p>
+      <div id="review" class="review" hidden>
+        <span>내 답변 듣기</span><audio id="response-audio" controls preload="none" aria-label="녹음한 답변"></audio>
+      </div>
+    </article>
+  </template>
+  <audio id="prompt-audio" preload="none" hidden></audio>
+</body>
+</html>
