@@ -37,7 +37,7 @@ button:disabled {
   opacity: .5;
 }
 
-:where(button, input, select, audio, a):focus-visible {
+:where(button, input, select, audio, a, summary, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
@@ -610,6 +610,77 @@ h1, h2, h3, p {
   height: 40px;
 }
 
+.answer-memo {
+  margin-top: 12px;
+  border: 1px solid #dbe2f0;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.answer-memo summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 7px 9px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  cursor: pointer;
+  font-size: .84rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.answer-memo summary::-webkit-details-marker {
+  display: none;
+}
+
+.answer-memo summary::before {
+  width: 7px;
+  height: 7px;
+  margin-right: 3px;
+  border-right: 1.5px solid var(--accent);
+  border-bottom: 1.5px solid var(--accent);
+  content: '';
+  transform: rotate(-45deg);
+}
+
+.answer-memo[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.answer-memo summary:hover {
+  background: var(--accent-pale);
+}
+
+.memo-status {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: .72rem;
+  font-weight: 550;
+}
+
+.answer-memo textarea {
+  display: block;
+  width: calc(100% - 24px);
+  min-height: 105px;
+  margin: 3px 12px 12px;
+  padding: 10px 12px;
+  resize: vertical;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.55;
+}
+
+.answer-memo textarea::placeholder {
+  color: var(--muted);
+  font-size: .85rem;
+}
+
 .question-list {
   list-style: none;
   padding: 0;
@@ -658,6 +729,18 @@ h1, h2, h3, p {
   line-height: 1.42;
   overflow-wrap: anywhere;
   word-break: keep-all;
+}
+
+.memo-badge {
+  display: inline-block;
+  margin-inline-start: .5em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--accent-pale);
+  color: var(--accent-dark);
+  font-size: .69rem;
+  font-weight: 680;
+  white-space: nowrap;
 }
 
 .question-row[aria-current="true"] .question-title {

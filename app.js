@@ -9,6 +9,7 @@ const element = (tag, className, content) => {
 };
 
 const storageKey = 'opic-practice-progress-v1';
+const memoKeyPrefix = 'opic-practice-answer-memo-v1:';
 function loadProgress() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey));
@@ -20,6 +21,7 @@ function loadProgress() {
 
 const completed = loadProgress();
 const recordings = new Map();
+const unsavedMemos = new Map();
 const byId = new Map(questions.map(question => [question.id, question]));
 const byTopic = new Map();
 for (const question of questions) {
@@ -40,6 +42,9 @@ const playButton = get('play');
 const responseAudio = get('response-audio');
 const recordButton = get('record');
 const completeButton = get('complete');
+const memoPanel = get('answer-memo');
+const memoInput = get('memo-input');
+const memoStatus = get('memo-status');
 
 let category = questionBank[0];
 let topicId = category.topics[0][0];
@@ -111,6 +116,50 @@ function showRecording() {
     responseAudio.removeAttribute('src');
     responseAudio.load();
   }
+}
+
+function readMemo(id) {
+  if (unsavedMemos.has(id)) return unsavedMemos.get(id);
+  try {
+    return localStorage.getItem(memoKeyPrefix + id) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function showMemoStatus(id, value) {
+  const message = unsavedMemos.has(id)
+    ? '이 탭에만 보관 중'
+    : value ? '자동 저장됨' : '이 브라우저에 자동 저장';
+  if (memoStatus.textContent !== message) memoStatus.textContent = message;
+}
+
+function showMemo() {
+  const id = activeQuestion.id;
+  const value = readMemo(id);
+  if (memoInput.value !== value) memoInput.value = value;
+  showMemoStatus(id, value);
+}
+
+function updateMemoBadge(id) {
+  const badge = questionList.querySelector(`[data-question="${CSS.escape(id)}"] .memo-badge`);
+  if (badge) badge.hidden = !readMemo(id);
+}
+
+function saveMemo() {
+  if (!activeQuestion) return;
+  const id = activeQuestion.id;
+  const key = memoKeyPrefix + id;
+  const value = memoInput.value;
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+    unsavedMemos.delete(id);
+  } catch {
+    unsavedMemos.set(id, value);
+  }
+  showMemoStatus(id, value);
+  updateMemoBadge(id);
 }
 
 function updateRecordButton() {
@@ -238,6 +287,7 @@ function showQuestion(question) {
     stopAudio();
     responseAudio.pause();
     showStatus('');
+    if (practice) memoPanel.open = false;
   }
   activeQuestion = question;
   player.hidden = !question;
@@ -260,6 +310,7 @@ function showQuestion(question) {
   }
   updateRecordButton();
   showRecording();
+  showMemo();
   syncCompletion();
 }
 
@@ -310,6 +361,9 @@ function renderLibrary() {
     const number = element('span', 'question-number', String(index + 1).padStart(2, '0'));
     number.ariaHidden = 'true';
     const title = element('span', 'question-title', question.title);
+    const memoBadge = element('span', 'memo-badge', '메모 있음');
+    memoBadge.hidden = !readMemo(question.id);
+    title.append(' ', memoBadge);
     const type = element('span', 'question-type', query ? question.topic : question.type);
     const icon = element('span', 'row-icon');
     icon.ariaHidden = 'true';
@@ -417,6 +471,13 @@ get('speed').addEventListener('change', event => {
 });
 recordButton.addEventListener('click', toggleRecording);
 completeButton.addEventListener('click', toggleCompletion);
+memoInput.addEventListener('input', saveMemo);
+window.addEventListener('storage', event => {
+  if (!event.key?.startsWith(memoKeyPrefix)) return;
+  const id = event.key.slice(memoKeyPrefix.length);
+  updateMemoBadge(id);
+  if (activeQuestion?.id === id) showMemo();
+});
 revealButton.addEventListener('click', () => {
   const reveal = promptText.hidden;
   promptText.hidden = !reveal;

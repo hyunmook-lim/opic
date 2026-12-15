@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f2">
   <title>OPIc 연습실</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
   <script defer src="questions.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -108,6 +108,14 @@
       <div id="review" class="review" hidden>
         <span>내 답변 듣기</span><audio id="response-audio" controls preload="none" aria-label="녹음한 답변"></audio>
       </div>
+      <details id="answer-memo" class="answer-memo">
+        <summary>
+          <span>내 답변 메모</span>
+          <span id="memo-status" class="memo-status" role="status"></span>
+        </summary>
+        <label class="sr-only" for="memo-input">이 문항의 답변 메모</label>
+        <textarea id="memo-input" rows="4" aria-describedby="memo-status" placeholder="답변 초안, 써보고 싶은 표현, 다음에 보완할 점을 적어 보세요."></textarea>
+      </details>
     </article>
   </template>
   <audio id="prompt-audio" preload="none" hidden></audio>
