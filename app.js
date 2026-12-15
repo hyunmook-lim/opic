@@ -146,11 +146,8 @@ function updateMemoBadge(id) {
   if (badge) badge.hidden = !readMemo(id);
 }
 
-function saveMemo() {
-  if (!activeQuestion) return;
-  const id = activeQuestion.id;
+function writeLocalMemo(id, value) {
   const key = memoKeyPrefix + id;
-  const value = memoInput.value;
   try {
     if (value) localStorage.setItem(key, value);
     else localStorage.removeItem(key);
@@ -158,8 +155,23 @@ function saveMemo() {
   } catch {
     unsavedMemos.set(id, value);
   }
+}
+
+function saveMemo() {
+  if (!activeQuestion) return;
+  const id = activeQuestion.id;
+  const value = memoInput.value;
+  writeLocalMemo(id, value);
+  githubMemoSync.queueMemo(id, value);
   showMemoStatus(id, value);
   updateMemoBadge(id);
+}
+
+function refreshAllMemos() {
+  for (const row of questionList.querySelectorAll('button[data-question]')) {
+    row.querySelector('.memo-badge').hidden = !readMemo(row.dataset.question);
+  }
+  if (activeQuestion) showMemo();
 }
 
 function updateRecordButton() {
@@ -464,6 +476,45 @@ function exitPractice() {
   get('start').focus();
 }
 
+const memoSyncDialog = get('memo-sync-dialog');
+const memoSyncToken = get('memo-sync-token');
+const githubMemoSync = new GitHubMemoSync({
+  ids: [...byId.keys(), introduction.id],
+  readLocal: readMemo,
+  writeLocal: writeLocalMemo,
+  refreshMemos: refreshAllMemos,
+  onState({ state, message }) {
+    const isConnecting = state === 'connecting';
+    const isConnected = state !== 'disconnected' && !isConnecting;
+    get('memo-sync-open').dataset.state = state;
+    get('memo-sync-open').title = message;
+    get('memo-sync-form').hidden = isConnected;
+    get('memo-sync-actions').hidden = !isConnected;
+    get('memo-sync-now').disabled = state === 'syncing';
+    get('memo-sync-connect').disabled = isConnecting;
+    memoSyncToken.disabled = isConnecting;
+    const status = get('memo-sync-state');
+    status.textContent = message;
+    status.hidden = false;
+  },
+});
+
+get('memo-sync-open').addEventListener('click', () => memoSyncDialog.showModal());
+get('memo-sync-close').addEventListener('click', () => memoSyncDialog.close());
+memoSyncDialog.addEventListener('close', () => { memoSyncToken.value = ''; });
+get('memo-sync-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const token = memoSyncToken.value.trim();
+  memoSyncToken.value = '';
+  if (token) githubMemoSync.connect(token);
+});
+get('memo-sync-now').addEventListener('click', () => githubMemoSync.sync());
+get('memo-sync-disconnect').addEventListener('click', () => githubMemoSync.disconnect());
+window.addEventListener('online', () => githubMemoSync.sync());
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') githubMemoSync.sync();
+});
+
 promptAudio.addEventListener('ended', stopAudio);
 playButton.addEventListener('click', toggleAudio);
 get('speed').addEventListener('change', event => {
@@ -473,6 +524,7 @@ recordButton.addEventListener('click', toggleRecording);
 completeButton.addEventListener('click', toggleCompletion);
 memoInput.addEventListener('input', saveMemo);
 window.addEventListener('storage', event => {
+  if (event.key?.startsWith(pendingMemoPrefix) && event.newValue !== null) githubMemoSync.schedule();
   if (!event.key?.startsWith(memoKeyPrefix)) return;
   const id = event.key.slice(memoKeyPrefix.length);
   updateMemoBadge(id);

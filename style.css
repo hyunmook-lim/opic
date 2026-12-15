@@ -247,6 +247,13 @@ h1, h2, h3, p {
   margin-bottom: 15px;
 }
 
+.library-tools {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
 .categories {
   display: flex;
   gap: 3px;
@@ -288,7 +295,8 @@ h1, h2, h3, p {
 
 .search {
   display: flex;
-  width: min(260px, 40%);
+  width: 220px;
+  min-width: 0;
   align-items: center;
   gap: 10px;
   padding-inline: 13px;
@@ -340,6 +348,91 @@ h1, h2, h3, p {
   height: 1.5px;
   transform: rotate(48deg);
   background: var(--muted);
+}
+
+.sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+#memo-sync-open[data-state="connected"] .sync-dot {
+  background: #277248;
+}
+
+#memo-sync-open:is([data-state="connecting"], [data-state="syncing"]) .sync-dot {
+  background: var(--accent);
+}
+
+#memo-sync-open[data-state="error"] .sync-dot {
+  background: #a44350;
+}
+
+.memo-sync-dialog {
+  width: min(440px, calc(100% - 32px));
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--card-radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 42px #19233a22;
+}
+
+.memo-sync-dialog::backdrop {
+  background: #19233a55;
+}
+
+.memo-sync-heading, .memo-sync-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.memo-sync-heading {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.memo-sync-heading h2 {
+  font-size: 1.25rem;
+}
+
+.memo-sync-dialog p {
+  color: var(--muted);
+  font-size: .85rem;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+#memo-sync-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 15px;
+}
+
+#memo-sync-form label {
+  font-size: .86rem;
+  font-weight: 700;
+}
+
+#memo-sync-token {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+}
+
+.memo-sync-dialog a {
+  color: var(--accent-dark);
+  text-underline-offset: 3px;
+}
+
+.memo-sync-actions, .memo-sync-state {
+  margin-top: 13px;
 }
 
 .library-grid {
@@ -973,7 +1066,8 @@ h1, h2, h3, p {
   }
 
   .search {
-    width: 100%;
+    width: auto;
+    flex: 1;
   }
 
   .library-main {

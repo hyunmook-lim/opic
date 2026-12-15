@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f7f2">
   <title>OPIc 연습실</title>
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
   <script defer src="questions.js"></script>
-  <script defer src="app.js?v=2"></script>
+  <script defer src="memo-sync.js?v=1"></script>
+  <script defer src="app.js?v=3"></script>
 </head>
 <body>
   <header class="topbar">
@@ -35,10 +36,15 @@
     <div id="library">
       <div class="library-toolbar">
         <nav id="categories" class="categories" aria-label="문항 종류"></nav>
-        <label class="search">
-          <span class="search-mark" aria-hidden="true"></span>
-          <input id="search" type="search" placeholder="문항 검색" aria-label="문항 검색">
-        </label>
+        <div class="library-tools">
+          <label class="search">
+            <span class="search-mark" aria-hidden="true"></span>
+            <input id="search" type="search" placeholder="문항 검색" aria-label="문항 검색">
+          </label>
+          <button id="memo-sync-open" class="button button-quiet" type="button" aria-haspopup="dialog" data-state="disconnected">
+            <span class="sync-dot" aria-hidden="true"></span> 메모 동기화
+          </button>
+        </div>
       </div>
 
       <div class="library-grid">
@@ -79,6 +85,28 @@
 
     <footer class="footer">응시 후기와 공개된 유형을 참고해 작성한 연습 문항</footer>
   </main>
+
+  <dialog id="memo-sync-dialog" class="memo-sync-dialog" aria-labelledby="memo-sync-title">
+    <div class="memo-sync-heading">
+      <h2 id="memo-sync-title">메모 동기화</h2>
+      <button id="memo-sync-close" class="button button-quiet" type="button">닫기</button>
+    </div>
+    <p>처음 연결하면 비공개 저장소 <strong>opic-notes</strong>의 메모를 불러와요. 새로 작성한 메모는 연결한 다른 기기에서도 볼 수 있어요.</p>
+    <form id="memo-sync-form">
+      <label for="memo-sync-token">GitHub 토큰</label>
+      <input id="memo-sync-token" type="password" required autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="github_pat_…" aria-describedby="memo-token-help">
+      <p id="memo-token-help">
+        <a href="https://github.com/settings/personal-access-tokens/new?name=OPIc%20memo%20sync&amp;target_name=hyunmook-lim&amp;contents=write&amp;expires_in=90" target="_blank" rel="noopener noreferrer">토큰 만들기</a>
+        에서 저장소를 <strong>opic-notes</strong>로 한정하고 <strong>Contents 읽기·쓰기</strong> 권한을 선택해 주세요. 토큰은 페이지를 여는 동안에만 사용해요.
+      </p>
+      <button id="memo-sync-connect" class="button button-primary" type="submit">연결하기</button>
+    </form>
+    <div id="memo-sync-actions" class="memo-sync-actions" hidden>
+      <button id="memo-sync-now" class="button button-primary" type="button">지금 동기화</button>
+      <button id="memo-sync-disconnect" class="button button-quiet" type="button">연결 해제</button>
+    </div>
+    <p id="memo-sync-state" class="memo-sync-state" role="status" hidden></p>
+  </dialog>
 
   <template id="player-template">
     <article class="player">
