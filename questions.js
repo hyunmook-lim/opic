@@ -144,6 +144,27 @@ const questionBank = [
 비교|자유여행과 패키지여행|Compare planning an international trip yourself with joining an organized tour. Which works better for different kinds of travelers?
 경험|해외에서 의사소통한 경험|Tell me about a time you needed to communicate in an unfamiliar language while traveling. How did you make yourself understood, and what happened?
 `],
+    ['work-background', '직장·업무', `
+묘사|직장 및 업무 소개|Tell me about your job. What kind of company do you work for, and what are your main responsibilities?
+일상|평소 업무 일과|Walk me through a typical day at work. What do you usually do from the moment you arrive until you leave?
+경험|첫 직장 경험|Tell me about your first day at work. What was it like, and how did you feel?
+문제 해결|직장에서 겪은 문제|Describe a challenging situation you faced at work. What caused the problem, and how did you resolve it?
+비교|업무 환경의 변화|How has your work environment changed since you first started working? Give specific examples.
+의견|직장 생활의 사회적 이슈|What are some major challenges employees face in your country these days? How do you think companies should address them?
+`],
+    ['education-background', '학업·직무교육', `
+경험|과거 학교생활|Tell me about a memorable experience you had when you were a student.
+비교|과거와 현재의 학습 방식|How has the way people study changed since you were in school?
+경험|직무교육 및 새로운 기술|Tell me about a time when you had to learn a new skill for your job. What was challenging about it?
+`],
+    ['home-background', '집·거주', `
+묘사|현재 집 묘사|Describe the home you currently live in. What does it look like, and what is your favorite part of the house?
+일상|가족과의 생활|Who do you live with, and what do you usually enjoy doing together at home?
+비교|과거 집과 현재 집 비교|Compare the home you lived in when you were younger with your current home. What are the biggest differences?
+경험|이사 경험|Tell me about a memorable experience you had when moving to a new home. What happened, and how did you deal with it?
+문제 해결|집에서 발생한 문제|Describe a problem you experienced at home, such as a broken appliance or a plumbing issue. How did you handle it?
+비교|주거 환경의 변화|How have people's housing preferences changed in your country over the years? What factors do people consider when choosing a home today?
+`],
   ] },
   { id: 'unexpected', name: '돌발', topics: [
     ['weather', '날씨', `

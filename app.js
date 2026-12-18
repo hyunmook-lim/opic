@@ -419,7 +419,11 @@ function buildPractice() {
   const secondSurvey = pick(surveyTopics.filter(id => id !== firstSurvey));
   const unexpected = pick(unexpectedTopics);
   const discussion = pick(unexpectedTopics.filter(id => id !== unexpected));
-  const combo = id => [0, 1, 3].map(index => byTopic.get(id)[index]);
+  const combo = id => {
+    const items = byTopic.get(id);
+    const followUp = id.endsWith('-background') ? pick(items.slice(2)) : items[3];
+    return [items[0], items[1], followUp];
+  };
   const roleplay = pick([
     ['booking-4', 'alternatives-8', 'beach-4'],
     ['phone-inquiry-4', 'alternatives-5', 'concerts-5'],
