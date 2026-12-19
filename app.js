@@ -415,7 +415,7 @@ function pick(items) {
 function buildPractice() {
   const surveyTopics = questionBank.find(group => group.id === 'survey').topics.map(([id]) => id);
   const unexpectedTopics = questionBank.find(group => group.id === 'unexpected').topics.map(([id]) => id);
-  const firstSurvey = pick(surveyTopics);
+  const firstSurvey = pick(surveyTopics.filter(id => id.endsWith('-background')));
   const secondSurvey = pick(surveyTopics.filter(id => id !== firstSurvey));
   const unexpected = pick(unexpectedTopics);
   const discussion = pick(unexpectedTopics.filter(id => id !== unexpected));
