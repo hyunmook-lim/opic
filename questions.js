@@ -480,6 +480,8 @@ const questionBank = [
 예약|수리 기사 방문 잡기|An appliance in your home needs repair. Call a service center and arrange a visit by asking about times, fees, and how long the appointment might take.
 예약|콘서트 표 예약|You want two seats for a concert. Call the venue, ask for the dates and seat prices that suit your plans, and find out how to reserve the seats.
 예약|여행지 체험 예약|You want to try a guided activity during a trip. Call the organizer and ask about starting times, how to join, and whether special equipment is required.
+예약|친구와 조깅 약속 잡기|You are planning to go jogging with a friend this weekend. Call your friend and ask three or four questions about the meeting time, the route, and what you should bring.
+예약|캠핑장 예약 문의|You are planning a camping trip with friends. Call the campground and ask three or four questions about available sites, facilities, and what happens if the weather is bad.
 `],
     ['in-person', '현장에서 정보 확인하기', `
 정보 확인|수업 등록 조건 확인|You are at a community center and want to sign up for a class. Ask the person at the desk three or four questions about levels, materials, and registration.
@@ -492,6 +494,7 @@ const questionBank = [
 정보 확인|채용 행사에서 직무 문의|At a job fair, you find a company that interests you. Ask a representative about a typical workday, the recruitment process, and how new hires are trained.
 정보 확인|은행에서 서비스 조건 묻기|You are thinking of opening an account. Ask a bank employee three questions about required documents, regular fees, and access to the account.
 정보 확인|공연장 좌석 문의|You are at a theater counter and want to choose seats. Ask about the remaining sections, visibility from the seats, and the final price.
+정보 확인|새로 이사한 집의 생활 규칙 문의|You have just moved into an apartment. Speak to a neighbor and ask three or four questions about the building's quiet hours, shared facilities, and who to contact if there is a problem.
 `],
     ['phone-inquiry', '전화로 문의하기', `
 전화 문의|호텔에 현지 날씨 문의|You are leaving for a trip soon. Call the hotel where you will stay and ask about the weather, the clothes you should pack, and how conditions might affect local activities.
@@ -516,6 +519,10 @@ const questionBank = [
 문제 해결|친구의 강아지를 돌보기 어려운 상황|You promised to look after a friend's dog, but an urgent matter came up. Call your friend, explain what changed, and offer two ways to make sure the dog is cared for.
 문제 해결|친구 물건이 고장 난 상황|You borrowed a device from a friend and it stopped working while you were using it. Call to explain what happened and offer two ways to make it right.
 문제 해결|운동시설을 이용할 수 없는 상황|The court you reserved is unexpectedly closed. Tell the staff how it affects your group and ask about another court, another time, or a refund.
+문제 해결|채용 면접 일정 조정|You arranged a job interview after speaking to a company representative, but you have a conflict on that day. Call the recruiter, explain the situation, and suggest two alternative times.
+문제 해결|수리 일정이 지연되는 상황|You arranged to have a broken appliance or device repaired, but the repair has been delayed. Call the service center, explain why you need it soon, and ask for two possible solutions.
+문제 해결|봉사활동 일정 충돌|You signed up to volunteer at a community center, but you can no longer attend at the scheduled time. Contact the coordinator, explain the conflict, and suggest two ways you could still help.
+문제 해결|은행 계좌 거래 오류|You recently opened a bank account and noticed a transaction you did not make. Call the bank, explain what you found, and ask what steps can be taken to resolve the issue.
 `],
     ['alternatives', '계획 변경과 대안 제안', `
 대안 제안|구매할 제품이 품절된 상황|A store no longer has the item you agreed to buy for someone. Call that person, explain the situation, and suggest two alternatives they can choose from.
@@ -528,8 +535,40 @@ const questionBank = [
 대안 제안|친구와 해변 약속 변경|Something urgent prevents you from meeting a friend for a beach outing. Call your friend, explain what happened, and offer two alternatives.
 대안 제안|친구와 조깅 약속 변경|A friend invited you to go jogging, but you cannot join at the agreed time. Call them, explain why, and suggest two other plans.
 대안 제안|캠핑 계획을 바꾸는 상황|The campground has closed temporarily after bad weather. Contact the people you were going with and propose two alternatives for the weekend.
+대안 제안|업무 회의 일정 변경|An urgent task prevents you from attending a meeting you scheduled with a colleague. Call the colleague, explain what happened, and suggest two other ways to hold the meeting.
+대안 제안|헬스장 이용 계획 변경|You signed up for a class at a gym, but the class has been canceled. Talk to a staff member, explain your situation, and ask about two other ways to use your membership.
 `],
   ] },
+];
+
+// Related inquiry, problem-solving, and experience questions for numbers 11–13.
+const roleplayScenarios = [
+  { inquiries: ['booking-1'], problems: ['requests-3', 'requests-4', 'alternatives-4'], experienceTopics: ['restaurants', 'food'] },
+  { inquiries: ['in-person-7'], problems: ['requests-3'], experienceTopics: ['restaurants', 'food'] },
+  { inquiries: ['booking-2'], problems: ['requests-2', 'requests-4', 'alternatives-2'], experienceTopics: ['hotels'] },
+  { inquiries: ['in-person-3'], problems: ['requests-2'], experienceTopics: ['hotels'] },
+  { inquiries: ['booking-3', 'phone-inquiry-3'], problems: ['requests-4'], experienceTopics: ['medical-appointments'] },
+  { inquiries: ['booking-4'], problems: ['alternatives-8'], experienceTopics: ['beach'] },
+  { inquiries: ['booking-5'], problems: ['alternatives-11'], experienceTopics: ['work-background', 'projects', 'appointments'] },
+  { inquiries: ['in-person-8'], problems: ['requests-11'], experienceTopics: ['work-background', 'projects'] },
+  { inquiries: ['booking-6', 'in-person-1', 'phone-inquiry-8'], problems: ['requests-5'], experienceTopics: ['education-background', 'library'] },
+  { inquiries: ['booking-7'], problems: ['requests-10'], experienceTopics: ['soccer'] },
+  { inquiries: ['in-person-5'], problems: ['alternatives-12'], experienceTopics: ['health'] },
+  { inquiries: ['booking-8'], problems: ['requests-12'], experienceTopics: ['home-background', 'chores', 'technology'] },
+  { inquiries: ['phone-inquiry-9'], problems: ['requests-9', 'requests-12'], experienceTopics: ['technology', 'home-background'] },
+  { inquiries: ['booking-9', 'phone-inquiry-4', 'in-person-10'], problems: ['alternatives-5', 'requests-6'], experienceTopics: ['concerts', 'movies'] },
+  { inquiries: ['booking-10', 'phone-inquiry-5'], problems: ['alternatives-6', 'requests-4'], experienceTopics: ['domestic-travel', 'international-travel'] },
+  { inquiries: ['in-person-4'], problems: ['alternatives-6', 'alternatives-3'], experienceTopics: ['domestic-travel', 'international-travel', 'transportation'] },
+  { inquiries: ['in-person-6'], problems: ['requests-6'], experienceTopics: ['festivals'] },
+  { inquiries: ['in-person-2', 'phone-inquiry-6'], problems: ['requests-1', 'alternatives-1'], experienceTopics: ['technology', 'fashion'] },
+  { inquiries: ['phone-inquiry-1'], problems: ['alternatives-7', 'alternatives-6'], experienceTopics: ['weather', 'fashion', 'domestic-travel', 'international-travel'] },
+  { inquiries: ['phone-inquiry-2'], problems: ['requests-8'], experienceTopics: ['pets'] },
+  { inquiries: ['phone-inquiry-7'], problems: ['alternatives-3'], experienceTopics: ['transportation'] },
+  { inquiries: ['phone-inquiry-10'], problems: ['requests-13'], experienceTopics: ['volunteering'] },
+  { inquiries: ['in-person-9'], problems: ['requests-14'], experienceTopics: ['banking'] },
+  { inquiries: ['in-person-11'], problems: ['requests-7'], experienceTopics: ['home-background', 'chores'] },
+  { inquiries: ['booking-11'], problems: ['alternatives-9'], experienceTopics: ['jogging'] },
+  { inquiries: ['booking-12'], problems: ['alternatives-10'], experienceTopics: ['camping'] },
 ];
 
 const questions = questionBank.flatMap(category =>

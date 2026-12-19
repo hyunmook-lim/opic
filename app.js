@@ -412,27 +412,96 @@ function pick(items) {
   return items[Math.floor(Math.random() * items.length)];
 }
 
-function buildPractice() {
+const practiceHistoryKey = 'opic-practice-history-v1';
+const practiceHistoryLimit = 24;
+
+function loadPracticeHistory() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(practiceHistoryKey));
+    return Array.isArray(saved)
+      ? saved.filter(round => Array.isArray(round) && round.every(id => typeof id === 'string')).slice(-practiceHistoryLimit)
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+let practiceHistory = loadPracticeHistory();
+
+function rememberPractice(queue) {
+  practiceHistory = [...practiceHistory, queue.map(question => question.id)].slice(-practiceHistoryLimit);
+  try {
+    localStorage.setItem(practiceHistoryKey, JSON.stringify(practiceHistory));
+  } catch {
+    // Keep using the in-memory history when browser storage is unavailable.
+  }
+}
+
+function pickLeastRecent(items, lastUsed) {
+  const oldest = Math.min(...items.map(lastUsed));
+  return pick(items.filter(item => lastUsed(item) === oldest));
+}
+
+function buildPractice(history = []) {
+  const lastSeen = new Map();
+  history.forEach((round, index) => {
+    for (const id of round) lastSeen.set(id, index + 1);
+  });
+  const questionRecency = question => lastSeen.get(question.id) || 0;
+  const topicRecency = id => Math.max(...byTopic.get(id).map(questionRecency));
+  const pickTopic = ids => pickLeastRecent(ids, topicRecency);
+  const used = new Set();
+  const take = items => {
+    const question = pickLeastRecent(items.filter(item => !used.has(item.id)), questionRecency);
+    used.add(question.id);
+    return question;
+  };
+
   const surveyTopics = questionBank.find(group => group.id === 'survey').topics.map(([id]) => id);
   const unexpectedTopics = questionBank.find(group => group.id === 'unexpected').topics.map(([id]) => id);
-  const firstSurvey = pick(surveyTopics.filter(id => id.endsWith('-background')));
-  const secondSurvey = pick(surveyTopics.filter(id => id !== firstSurvey));
-  const unexpected = pick(unexpectedTopics);
-  const discussion = pick(unexpectedTopics.filter(id => id !== unexpected));
+  const backgroundTopics = surveyTopics.filter(id => id.endsWith('-background'));
+  const firstSurvey = pickTopic(backgroundTopics);
+  const secondBackground = Math.random() < (backgroundTopics.length - 1) / (surveyTopics.length - 1);
+  const secondSurvey = pickTopic(surveyTopics.filter(id =>
+    id !== firstSurvey && backgroundTopics.includes(id) === secondBackground
+  ));
+  const unexpected = pickTopic(unexpectedTopics);
+  const discussion = pickTopic(unexpectedTopics.filter(id => id !== unexpected));
+
   const combo = id => {
     const items = byTopic.get(id);
-    const followUp = id.endsWith('-background') ? pick(items.slice(2)) : items[3];
-    return [items[0], items[1], followUp];
+    const opening = items.filter(question => ['묘사', '일상'].includes(question.type));
+    const result = [take(opening.length ? opening : items)];
+    while (result.length < 3) {
+      const remaining = items.filter(question => !used.has(question.id));
+      const varied = remaining.filter(question => !result.some(previous => previous.type === question.type));
+      result.push(take(varied.length ? varied : remaining));
+    }
+    return result;
   };
-  const roleplay = pick([
-    ['booking-4', 'alternatives-8', 'beach-4'],
-    ['phone-inquiry-4', 'alternatives-5', 'concerts-5'],
-    ['phone-inquiry-2', 'requests-8', 'pets-10'],
-    ['booking-7', 'requests-10', 'soccer-5'],
-  ]).map(id => byId.get(id));
+
+  const firstCombo = combo(firstSurvey);
+  const unexpectedCombo = combo(unexpected);
+  const secondCombo = combo(secondSurvey);
+  const discussionItems = byTopic.get(discussion);
+  const advanced = [
+    take(discussionItems.filter(question => question.type === '비교')),
+    take(discussionItems.filter(question => question.type === '의견')),
+  ];
+
+  const roleplayOptions = roleplayScenarios.flatMap(scenario => {
+    const experiences = scenario.experienceTopics.flatMap(id => byTopic.get(id))
+      .filter(question => ['경험', '문제 해결'].includes(question.type) && !used.has(question.id));
+    return experiences.length ? scenario.inquiries.map(id => ({
+      inquiry: byId.get(id),
+      problems: scenario.problems.map(problemId => byId.get(problemId)),
+      experiences,
+    })) : [];
+  });
+  const roleplay = pickLeastRecent(roleplayOptions, option => questionRecency(option.inquiry));
   return [
-    introduction, ...combo(firstSurvey), ...combo(unexpected), ...combo(secondSurvey),
-    ...roleplay, byTopic.get(discussion)[6], byTopic.get(discussion)[7],
+    introduction, ...firstCombo, ...unexpectedCombo, ...secondCombo,
+    take([roleplay.inquiry]), take(roleplay.problems), take(roleplay.experiences), ...advanced,
   ];
 }
 
@@ -457,7 +526,9 @@ function renderPractice(autoplay) {
 }
 
 function startPractice() {
-  practice = { queue: buildPractice(), index: 0, completed: new Set() };
+  const queue = buildPractice(practiceHistory);
+  rememberPractice(queue);
+  practice = { queue, index: 0, completed: new Set() };
   get('library').hidden = true;
   get('hero').hidden = true;
   get('start').hidden = true;
